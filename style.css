@@ -1,0 +1,173 @@
+    :root {
+      color-scheme: light dark;
+      font-family: "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #20242a;
+      color: #f5f5f5;
+    }
+
+    header {
+      padding: 16px 20px;
+      background: #15181c;
+      border-bottom: 1px solid #3a3f47;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+    }
+
+    header p {
+      margin: 0;
+      color: #bdc5cf;
+      font-size: 14px;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+      gap: 18px;
+      padding: 18px;
+    }
+
+    .panel {
+      background: #2a2f36;
+      border: 1px solid #3d444e;
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .controls {
+      max-height: calc(100vh - 110px);
+      overflow: auto;
+    }
+
+    fieldset {
+      margin: 0 0 14px;
+      border: 1px solid #48515d;
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    legend {
+      padding: 0 6px;
+      font-weight: 700;
+    }
+
+    label {
+      display: block;
+      margin: 8px 0 4px;
+      font-size: 13px;
+      color: #d6dbe1;
+    }
+
+    input,
+    select,
+    button {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 38px;
+      border: 1px solid #5a6470;
+      border-radius: 7px;
+      background: #1d2126;
+      color: #fff;
+      padding: 7px 9px;
+    }
+
+    input[type="checkbox"] {
+      width: auto;
+      min-height: auto;
+      margin-right: 6px;
+    }
+
+    input[type="color"] {
+      padding: 2px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .row-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 8px 0;
+      font-size: 13px;
+    }
+
+    button {
+      cursor: pointer;
+      background: #087d63;
+      border-color: #0ba981;
+      font-weight: 700;
+    }
+
+    button.secondary {
+      background: #39414b;
+      border-color: #596574;
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 1fr);
+      gap: 18px;
+    }
+
+    .preview-card h2 {
+      margin: 0 0 10px;
+      font-size: 17px;
+    }
+
+    .canvas-wrap {
+      background: #131619;
+      padding: 10px;
+      border-radius: 10px;
+      overflow: auto;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 0 auto;
+      background: #ddd;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .actions button {
+      width: auto;
+      flex: 1;
+    }
+
+    .help {
+      color: #b9c2cc;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        max-height: none;
+      }
+    }

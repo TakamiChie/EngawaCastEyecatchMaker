@@ -1,0 +1,254 @@
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  image1: null,
+  image2: null,
+  boardPortrait: null,
+  boardLandscape: null
+};
+
+function numberValue(id) {
+  return Number($(id).value);
+}
+
+function loadImageFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) {
+      resolve(null);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = reject;
+      image.onload = () => resolve(image);
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onerror = reject;
+    image.onload = () => resolve(image);
+    image.src = src;
+  });
+}
+
+function drawImageCover(ctx, image, x, y, width, height) {
+  if (!image) {
+    return;
+  }
+
+  const scale = Math.max(width / image.width, height / image.height);
+  const sourceWidth = width / scale;
+  const sourceHeight = height / scale;
+  const sourceX = (image.width - sourceWidth) / 2;
+  const sourceY = (image.height - sourceHeight) / 2;
+
+  ctx.drawImage(
+    image,
+    sourceX,
+    sourceY,
+    sourceWidth,
+    sourceHeight,
+    x,
+    y,
+    width,
+    height
+  );
+}
+
+function drawBoardPortrait(ctx, canvas) {
+  if (!state.boardPortrait) {
+    return;
+  }
+
+  const width = canvas.width;
+  const height = state.boardPortrait.height * width / state.boardPortrait.width;
+  const offset = 100;
+  ctx.drawImage(state.boardPortrait,
+    -offset,
+    canvas.height - height + offset,
+    width + offset * 2,
+    height + offset * 2);
+}
+
+function drawBoardLandscape(ctx, canvas) {
+  if (!state.boardLandscape) {
+    return;
+  }
+
+  const height = canvas.height;
+  const width = state.boardLandscape.width * height / state.boardLandscape.height;
+  const offset = 20;
+  ctx.drawImage(state.boardLandscape,
+    (320 - width) / 2 - offset,
+    -offset,
+    width + offset * 2,
+    height + offset * 2);
+}
+
+function drawBackground(ctx, canvas, image) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (image) {
+    ctx.save();
+    ctx.filter = `blur(${numberValue("blur")}px)`;
+    const bleed = 120;
+    drawImageCover(
+      ctx,
+      image,
+      -bleed,
+      -bleed,
+      canvas.width + bleed * 2,
+      canvas.height + bleed * 2
+    );
+    ctx.restore();
+  } else {
+    const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    gradient.addColorStop(0, "#d4c3b7");
+    gradient.addColorStop(1, "#8dbec2");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  ctx.fillStyle = `rgba(20, 20, 20, ${numberValue("overlay")})`;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+function drawForeground(ctx, image, x, y, width, height, frameWidth) {
+  ctx.save();
+  drawImageCover(ctx, image, x, y, width, height);
+  ctx.restore();
+}
+
+function drawVerticalText(ctx, text, x, y, fontSize, lineHeight) {
+  ctx.save();
+  ctx.font = `700 ${fontSize}px "Yu Gothic", "Hiragino Sans", sans-serif`;
+  ctx.fillStyle = $("textColor").value;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+
+  let yy = y;
+  for (const char of text) {
+    if (char === " " || char === "　") {
+      yy += lineHeight * 0.6;
+    } else {
+      ctx.fillText(char, x, yy);
+      yy += lineHeight;
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawSquare() {
+  const canvas = $("squareCanvas");
+  const ctx = canvas.getContext("2d");
+  const foreground = state.image2 || state.image1;
+
+  drawBackground(ctx, canvas, state.image1);
+
+  const x = numberValue("sqX");
+  const y = numberValue("sqY");
+  const width = numberValue("sqW");
+  const height = numberValue("sqH");
+
+  drawForeground(ctx, foreground, x, y, width, height, 35);
+
+  drawBoardPortrait(ctx, canvas);
+
+  ctx.save();
+  ctx.fillStyle = $("textColor").value;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = '700 125px "Yu Gothic", "Hiragino Sans", sans-serif';
+  ctx.fillText($("programTitle").value, 1024, 1540);
+
+  ctx.textAlign = "left";
+  ctx.font = '700 52px "Yu Gothic", "Hiragino Sans", sans-serif';
+  ctx.fillText($("guestLabel").value, 90, 1780);
+
+  ctx.textAlign = "center";
+  ctx.font = `700 ${numberValue("sqGuestSize")}px "Yu Gothic", "Hiragino Sans", sans-serif`;
+  ctx.fillText($("guestInfo").value, 1180, 1900);
+  ctx.restore();
+}
+
+function drawWide() {
+  const canvas = $("wideCanvas");
+  const ctx = canvas.getContext("2d");
+  const foreground = state.image2 || state.image1;
+
+  drawBackground(ctx, canvas, state.image1);
+
+  drawBoardLandscape(ctx, canvas);
+
+  const x = numberValue("wideX");
+  const y = numberValue("wideY");
+  const width = numberValue("wideW");
+  const height = numberValue("wideH");
+
+  drawForeground(ctx, foreground, x, y, width, height, 18);
+
+  const separate = $("separateWideText").checked;
+  const label = separate ? $("wideGuestLabel").value : $("guestLabel").value;
+  const guest = separate ? $("wideGuestInfo").value : $("guestInfo").value;
+
+  drawVerticalText(ctx, $("programTitle").value, 190, 15, 44, 49);
+  drawVerticalText(ctx, label, 105, 95, 20, 25);
+  drawVerticalText(ctx, guest, 70, 205, numberValue("wideGuestSize"), numberValue("wideGuestSize") + 10);
+}
+
+function renderAll() {
+  drawSquare();
+  drawWide();
+}
+
+async function handleImageChange() {
+  state.image1 = await loadImageFile($("image1").files[0]);
+  state.image2 = await loadImageFile($("image2").files[0]);
+  renderAll();
+}
+
+$("image1").addEventListener("change", handleImageChange);
+$("image2").addEventListener("change", handleImageChange);
+$("renderButton").addEventListener("click", renderAll);
+
+$("separateWideText").addEventListener("change", () => {
+  $("wideTextFields").hidden = !$("separateWideText").checked;
+  renderAll();
+});
+
+document.querySelectorAll("input").forEach((input) => {
+  if (input.type !== "file") {
+    input.addEventListener("input", renderAll);
+  }
+});
+
+document.querySelectorAll("[data-download]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const canvas = $(button.dataset.download);
+    const link = document.createElement("a");
+    link.download = button.dataset.name;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  });
+});
+
+Promise.all([
+  loadImage("template/board_portrait.png"),
+  loadImage("template/board_landscape.png")
+]).then(([boardPortrait, boardLandscape]) => {
+  state.boardPortrait = boardPortrait;
+  state.boardLandscape = boardLandscape;
+  renderAll();
+}).catch((error) => {
+  console.error("看板画像を読み込めませんでした。", error);
+  renderAll();
+});
