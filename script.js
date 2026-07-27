@@ -1,4 +1,12 @@
 const $ = (id) => document.getElementById(id);
+const usefont = "07鉄瓶ゴシック";
+
+function canvasFont(size, weight = 700) {
+  // CSS の font-family は、数字で始まる名前を引用符で囲む必要がある。
+  // 囲まない場合は font 指定全体が無効になり、Canvas の既定の 10px に戻る。
+  const escapedFont = usefont.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+  return `${weight} ${size}px "${escapedFont}"`;
+}
 
 const state = {
   image1: null,
@@ -129,7 +137,7 @@ function drawForeground(ctx, image, x, y, width, height, frameWidth) {
 
 function drawVerticalText(ctx, text, x, y, fontSize, lineHeight) {
   ctx.save();
-  ctx.font = `700 ${fontSize}px "Yu Gothic", "Hiragino Sans", sans-serif`;
+  ctx.font = canvasFont(fontSize);
   ctx.fillStyle = $("textColor").value;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
@@ -167,15 +175,15 @@ function drawSquare() {
   ctx.fillStyle = $("textColor").value;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = '700 125px "Yu Gothic", "Hiragino Sans", sans-serif';
+  ctx.font = canvasFont(numberValue("sqTitleSize"));
   ctx.fillText($("programTitle").value, 1024, 1540);
 
   ctx.textAlign = "left";
-  ctx.font = '700 52px "Yu Gothic", "Hiragino Sans", sans-serif';
+  ctx.font = canvasFont(52);
   ctx.fillText($("guestLabel").value, 90, 1780);
 
   ctx.textAlign = "center";
-  ctx.font = `700 ${numberValue("sqGuestSize")}px "Yu Gothic", "Hiragino Sans", sans-serif`;
+  ctx.font = canvasFont(numberValue("sqGuestSize"));
   ctx.fillText($("guestInfo").value, 1180, 1900);
   ctx.restore();
 }
@@ -200,7 +208,8 @@ function drawWide() {
   const label = separate ? $("wideGuestLabel").value : $("guestLabel").value;
   const guest = separate ? $("wideGuestInfo").value : $("guestInfo").value;
 
-  drawVerticalText(ctx, $("programTitle").value, 190, 15, 44, 49);
+  const titleSize = numberValue("wideTitleSize");
+  drawVerticalText(ctx, $("programTitle").value, 190, 15, titleSize, titleSize + 5);
   drawVerticalText(ctx, label, 105, 95, 20, 25);
   drawVerticalText(ctx, guest, 70, 205, numberValue("wideGuestSize"), numberValue("wideGuestSize") + 10);
 }
@@ -243,7 +252,8 @@ document.querySelectorAll("[data-download]").forEach((button) => {
 
 Promise.all([
   loadImage("template/board_portrait.png"),
-  loadImage("template/board_landscape.png")
+  loadImage("template/board_landscape.png"),
+  document.fonts.load(canvasFont(125))
 ]).then(([boardPortrait, boardLandscape]) => {
   state.boardPortrait = boardPortrait;
   state.boardLandscape = boardLandscape;
