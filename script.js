@@ -300,8 +300,8 @@ function drawSquare() {
   drawTaggedHorizontalText(
     ctx,
     $("guestInfo").value,
-    620,
-    1930,
+    numberValue("sqGuestX"),
+    numberValue("sqGuestY"),
     numberValue("sqGuestSize"),
     $("enableGuestTags").checked
   );
@@ -333,8 +333,8 @@ function drawWide() {
   drawVerticalText(
     ctx,
     guest,
-    70,
-    125,
+    numberValue("wideGuestX"),
+    numberValue("wideGuestY"),
     numberValue("wideGuestSize"),
     numberValue("wideGuestSize") + 10,
     true
