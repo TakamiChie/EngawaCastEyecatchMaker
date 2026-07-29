@@ -49,6 +49,52 @@ function numberValue(id) {
   return Number($(id).value);
 }
 
+function fitRectToImageAspect(image, x, y, width, height) {
+  if (!image || image.width <= 0 || image.height <= 0) {
+    return { x, y, width, height };
+  }
+
+  const imageAspect = image.width / image.height;
+  const rectAspect = width / height;
+  let fittedWidth = width;
+  let fittedHeight = height;
+
+  if (imageAspect > rectAspect) {
+    fittedHeight = width / imageAspect;
+  } else {
+    fittedWidth = height * imageAspect;
+  }
+
+  return {
+    x: Math.round(x + (width - fittedWidth) / 2),
+    y: Math.round(y + (height - fittedHeight) / 2),
+    width: Math.round(fittedWidth),
+    height: Math.round(fittedHeight)
+  };
+}
+
+function applyForegroundAspect(image) {
+  const layouts = [
+    { x: "sqX", y: "sqY", width: "sqW", height: "sqH" },
+    { x: "wideX", y: "wideY", width: "wideW", height: "wideH" }
+  ];
+
+  layouts.forEach((ids) => {
+    const fitted = fitRectToImageAspect(
+      image,
+      Number(preset[ids.x]),
+      Number(preset[ids.y]),
+      Number(preset[ids.width]),
+      Number(preset[ids.height])
+    );
+
+    $(ids.x).value = fitted.x;
+    $(ids.y).value = fitted.y;
+    $(ids.width).value = fitted.width;
+    $(ids.height).value = fitted.height;
+  });
+}
+
 function loadImageFile(file) {
   return new Promise((resolve, reject) => {
     if (!file) {
@@ -379,6 +425,7 @@ function renderAll() {
 async function handleImageChange() {
   state.image1 = await loadImageFile($("image1").files[0]);
   state.image2 = await loadImageFile($("image2").files[0]);
+  applyForegroundAspect(state.image2 || state.image1);
   renderAll();
 }
 
@@ -392,12 +439,7 @@ function restorePreset() {
     }
   });
 
-  // File inputs and decoded images are reset explicitly instead of resetting
-  // the whole form, so future non-preset controls are not affected implicitly.
-  $("image1").value = "";
-  $("image2").value = "";
-  state.image1 = null;
-  state.image2 = null;
+  applyForegroundAspect(state.image2 || state.image1);
   $("wideTextFields").hidden = !preset.separateWideText;
   renderAll();
 }
