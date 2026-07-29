@@ -142,22 +142,128 @@ function drawForeground(ctx, image, x, y, width, height, frameWidth) {
   ctx.restore();
 }
 
-function drawVerticalText(ctx, text, x, y, fontSize, lineHeight) {
+function parseGuestText(text, tagsEnabled) {
+  if (!tagsEnabled) {
+    return [[{ text, scale: 1 }]];
+  }
+
+  const lines = [[]];
+  let buffer = "";
+  let smallBuffer = "";
+  let inSmallText = false;
+
+  const flush = () => {
+    const value = inSmallText ? smallBuffer : buffer;
+    if (value) {
+      lines.at(-1).push({ text: value, scale: inSmallText ? 0.5 : 1 });
+    }
+    if (inSmallText) {
+      smallBuffer = "";
+    } else {
+      buffer = "";
+    }
+  };
+
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (char === "/") {
+      flush();
+      lines.push([]);
+    } else if (
+      char === "["
+      && !inSmallText
+      && text.indexOf("]", index + 1) !== -1
+    ) {
+      flush();
+      inSmallText = true;
+    } else if (char === "]" && inSmallText) {
+      flush();
+      inSmallText = false;
+    } else if (inSmallText) {
+      smallBuffer += char;
+    } else {
+      buffer += char;
+    }
+  }
+
+  flush();
+
+  return lines;
+}
+
+function drawTaggedHorizontalText(ctx, text, x, y, fontSize, tagsEnabled) {
+  const lines = parseGuestText(text, tagsEnabled);
+  const lineHeight = fontSize * 1.2;
+  const firstY = y - (lines.length - 1) * lineHeight / 2;
+  let smallTextStartX = null;
+
   ctx.save();
-  ctx.font = canvasFont(fontSize);
+  ctx.fillStyle = $("textColor").value;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+
+  lines.forEach((segments, lineIndex) => {
+    const widths = segments.map((segment) => {
+      ctx.font = canvasFont(fontSize * segment.scale);
+      return ctx.measureText(segment.text).width;
+    });
+    let xx = lineIndex > 0 && smallTextStartX !== null
+      ? smallTextStartX
+      : x - widths.reduce((sum, width) => sum + width, 0) / 2;
+
+    segments.forEach((segment, segmentIndex) => {
+      if (smallTextStartX === null && segment.scale === 0.5) {
+        smallTextStartX = xx;
+      }
+      ctx.font = canvasFont(fontSize * segment.scale);
+      ctx.fillText(segment.text, xx, firstY + lineIndex * lineHeight);
+      xx += widths[segmentIndex];
+    });
+  });
+
+  ctx.restore();
+}
+
+function drawVerticalText(ctx, text, x, y, fontSize, lineHeight, tagged = false) {
+  ctx.save();
   ctx.fillStyle = $("textColor").value;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
 
-  let yy = y;
-  for (const char of text) {
-    if (char === " " || char === "　") {
-      yy += lineHeight * 0.6;
-    } else {
-      ctx.fillText(char, x, yy);
-      yy += lineHeight;
+  const columns = tagged
+    ? parseGuestText(text, $("enableGuestTags").checked)
+    : [[{ text, scale: 1 }]];
+  const smallTextSegment = columns
+    .flat()
+    .find((segment) => segment.scale === 0.5);
+  let smallTextStartY = null;
+
+  columns.forEach((segments, columnIndex) => {
+    let yy = columnIndex > 0 && smallTextStartY !== null
+      ? smallTextStartY
+      : y;
+    for (const segment of segments) {
+      if (
+        smallTextStartY === null
+        && segment === smallTextSegment
+      ) {
+        smallTextStartY = yy;
+        if (columnIndex > 0) {
+          yy = smallTextStartY;
+        }
+      }
+      const segmentSize = fontSize * segment.scale;
+      ctx.font = canvasFont(segmentSize);
+      for (const char of segment.text) {
+        if (char === " " || char === "　") {
+          yy += lineHeight * segment.scale * 0.6;
+        } else {
+          ctx.fillText(char, x - columnIndex * fontSize, yy);
+          yy += lineHeight * segment.scale;
+        }
+      }
     }
-  }
+  });
 
   ctx.restore();
 }
@@ -189,10 +295,16 @@ function drawSquare() {
   ctx.font = canvasFont(52);
   ctx.fillText($("guestLabel").value, 150, 1780);
 
-  ctx.textAlign = "center";
-  ctx.font = canvasFont(numberValue("sqGuestSize"));
-  ctx.fillText($("guestInfo").value, 1180, 1900);
   ctx.restore();
+
+  drawTaggedHorizontalText(
+    ctx,
+    $("guestInfo").value,
+    1180,
+    1900,
+    numberValue("sqGuestSize"),
+    $("enableGuestTags").checked
+  );
 }
 
 function drawWide() {
@@ -218,7 +330,15 @@ function drawWide() {
   const titleSize = numberValue("wideTitleSize");
   drawVerticalText(ctx, $("programTitle").value, 160, 50, titleSize, titleSize + 5);
   drawVerticalText(ctx, label, 105, 95, 20, 25);
-  drawVerticalText(ctx, guest, 70, 205, numberValue("wideGuestSize"), numberValue("wideGuestSize") + 10);
+  drawVerticalText(
+    ctx,
+    guest,
+    70,
+    205,
+    numberValue("wideGuestSize"),
+    numberValue("wideGuestSize") + 10,
+    true
+  );
 }
 
 function renderAll() {

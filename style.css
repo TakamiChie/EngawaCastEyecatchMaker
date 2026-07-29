@@ -107,6 +107,13 @@
       font-size: 13px;
     }
 
+    .field-help {
+      margin: -2px 0 8px;
+      color: #aeb8c3;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
     button {
       cursor: pointer;
       background: #087d63;
