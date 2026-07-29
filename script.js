@@ -176,11 +176,11 @@ function drawSquare() {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = canvasFont(numberValue("sqTitleSize"));
-  ctx.fillText($("programTitle").value, 1024, 1540);
+  ctx.fillText($("programTitle").value, 974, 1570);
 
   ctx.textAlign = "left";
   ctx.font = canvasFont(52);
-  ctx.fillText($("guestLabel").value, 90, 1780);
+  ctx.fillText($("guestLabel").value, 150, 1780);
 
   ctx.textAlign = "center";
   ctx.font = canvasFont(numberValue("sqGuestSize"));
@@ -209,7 +209,7 @@ function drawWide() {
   const guest = separate ? $("wideGuestInfo").value : $("guestInfo").value;
 
   const titleSize = numberValue("wideTitleSize");
-  drawVerticalText(ctx, $("programTitle").value, 190, 15, titleSize, titleSize + 5);
+  drawVerticalText(ctx, $("programTitle").value, 160, 50, titleSize, titleSize + 5);
   drawVerticalText(ctx, label, 105, 95, 20, 25);
   drawVerticalText(ctx, guest, 70, 205, numberValue("wideGuestSize"), numberValue("wideGuestSize") + 10);
 }
