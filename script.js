@@ -1,6 +1,13 @@
 const $ = (id) => document.getElementById(id);
 const usefont = "07鉄瓶ゴシック";
 
+/**
+ * CanvasRenderingContext2Dで使用するフォント指定を生成する。
+ *
+ * @param {number} size フォントサイズ（px）。
+ * @param {number} [weight=700] フォントの太さ。
+ * @returns {string} Canvasのfontプロパティに設定する文字列。
+ */
 function canvasFont(size, weight = 700) {
   // CSS の font-family は、数字で始まる名前を引用符で囲む必要がある。
   // 囲まない場合は font 指定全体が無効になり、Canvas の既定の 10px に戻る。
@@ -45,10 +52,26 @@ const preset = {
   wideGuestY: "125"
 };
 
+/**
+ * 指定した入力要素の値を数値として取得する。
+ *
+ * @param {string} id 入力要素のID。
+ * @returns {number} 数値に変換した入力値。
+ */
 function numberValue(id) {
   return Number($(id).value);
 }
 
+/**
+ * 画像のアスペクト比を保ったまま、指定領域内に収まる矩形を算出する。
+ *
+ * @param {HTMLImageElement|null} image 基準にする画像。
+ * @param {number} x 領域の左上X座標。
+ * @param {number} y 領域の左上Y座標。
+ * @param {number} width 領域の幅。
+ * @param {number} height 領域の高さ。
+ * @returns {{x: number, y: number, width: number, height: number}} 中央配置した矩形。
+ */
 function fitRectToImageAspect(image, x, y, width, height) {
   if (!image || image.width <= 0 || image.height <= 0) {
     return { x, y, width, height };
@@ -73,6 +96,12 @@ function fitRectToImageAspect(image, x, y, width, height) {
   };
 }
 
+/**
+ * 前景画像の比率に合わせて正方形版と横長版の配置入力値を更新する。
+ *
+ * @param {HTMLImageElement|null} image 前景として使用する画像。
+ * @returns {void}
+ */
 function applyForegroundAspect(image) {
   const layouts = [
     { x: "sqX", y: "sqY", width: "sqW", height: "sqH" },
@@ -99,6 +128,12 @@ function applyForegroundAspect(image) {
   });
 }
 
+/**
+ * ユーザーが選択した画像ファイルを読み込む。
+ *
+ * @param {File|undefined} file 読み込む画像ファイル。
+ * @returns {Promise<HTMLImageElement|null>} 読み込んだ画像。未選択の場合はnull。
+ */
 function loadImageFile(file) {
   return new Promise((resolve, reject) => {
     if (!file) {
@@ -118,6 +153,12 @@ function loadImageFile(file) {
   });
 }
 
+/**
+ * 指定したURLから画像を読み込む。
+ *
+ * @param {string} src 画像のURL。
+ * @returns {Promise<HTMLImageElement>} 読み込んだ画像。
+ */
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -127,6 +168,17 @@ function loadImage(src) {
   });
 }
 
+/**
+ * 画像をトリミングし、指定領域全体を覆うように描画する。
+ *
+ * @param {CanvasRenderingContext2D} ctx 描画先のコンテキスト。
+ * @param {CanvasImageSource|null} image 描画する画像。
+ * @param {number} x 描画領域の左上X座標。
+ * @param {number} y 描画領域の左上Y座標。
+ * @param {number} width 描画領域の幅。
+ * @param {number} height 描画領域の高さ。
+ * @returns {void}
+ */
 function drawImageCover(ctx, image, x, y, width, height) {
   if (!image) {
     return;
@@ -151,6 +203,13 @@ function drawImageCover(ctx, image, x, y, width, height) {
   );
 }
 
+/**
+ * 正方形版Canvasに縦向きの看板画像を描画する。
+ *
+ * @param {CanvasRenderingContext2D} ctx 描画先のコンテキスト。
+ * @param {HTMLCanvasElement} canvas 描画先のCanvas。
+ * @returns {void}
+ */
 function drawBoardPortrait(ctx, canvas) {
   if (!state.boardPortrait) {
     return;
@@ -166,6 +225,13 @@ function drawBoardPortrait(ctx, canvas) {
     height + offset * 2);
 }
 
+/**
+ * 横長版Canvasに横向きの看板画像を描画する。
+ *
+ * @param {CanvasRenderingContext2D} ctx 描画先のコンテキスト。
+ * @param {HTMLCanvasElement} canvas 描画先のCanvas。
+ * @returns {void}
+ */
 function drawBoardLandscape(ctx, canvas) {
   if (!state.boardLandscape) {
     return;
@@ -181,6 +247,14 @@ function drawBoardLandscape(ctx, canvas) {
     height + offset * 2);
 }
 
+/**
+ * 背景画像、ぼかし、および暗色オーバーレイをCanvasに描画する。
+ *
+ * @param {CanvasRenderingContext2D} ctx 描画先のコンテキスト。
+ * @param {HTMLCanvasElement} canvas 描画先のCanvas。
+ * @param {HTMLImageElement|null} image 背景画像。
+ * @returns {void}
+ */
 function drawBackground(ctx, canvas, image) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -209,6 +283,18 @@ function drawBackground(ctx, canvas, image) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 }
 
+/**
+ * 枠を付けた前景画像を描画する。
+ *
+ * @param {CanvasRenderingContext2D} ctx 描画先のコンテキスト。
+ * @param {HTMLImageElement|null} image 前景画像。
+ * @param {number} x 描画領域の左上X座標。
+ * @param {number} y 描画領域の左上Y座標。
+ * @param {number} width 描画領域の幅。
+ * @param {number} height 描画領域の高さ。
+ * @param {number} frameWidth 枠の太さ。
+ * @returns {void}
+ */
 function drawForeground(ctx, image, x, y, width, height, frameWidth) {
   ctx.save();
   ctx.fillStyle = $("frameColor").value;
@@ -222,6 +308,13 @@ function drawForeground(ctx, image, x, y, width, height, frameWidth) {
   ctx.restore();
 }
 
+/**
+ * ゲスト情報を改行タグ（/）と縮小タグ（[]）に基づいて分割する。
+ *
+ * @param {string} text 解析する文字列。
+ * @param {boolean} tagsEnabled タグを解釈するかどうか。
+ * @returns {Array<Array<{text: string, scale: number}>>} 行ごとのテキスト断片。
+ */
 function parseGuestText(text, tagsEnabled) {
   if (!tagsEnabled) {
     return [[{ text, scale: 1 }]];
@@ -232,6 +325,11 @@ function parseGuestText(text, tagsEnabled) {
   let smallBuffer = "";
   let inSmallText = false;
 
+  /**
+   * 現在のバッファをテキスト断片として末尾の行へ追加する。
+   *
+   * @returns {void}
+   */
   const flush = () => {
     const value = inSmallText ? smallBuffer : buffer;
     if (value) {
@@ -271,6 +369,17 @@ function parseGuestText(text, tagsEnabled) {
   return lines;
 }
 
+/**
+ * タグを解釈したゲスト情報を横書きで中央揃え描画する。
+ *
+ * @param {CanvasRenderingContext2D} ctx 描画先のコンテキスト。
+ * @param {string} text 描画する文字列。
+ * @param {number} x 描画基準のX座標。
+ * @param {number} y 描画基準のY座標。
+ * @param {number} fontSize 基準フォントサイズ。
+ * @param {boolean} tagsEnabled タグを解釈するかどうか。
+ * @returns {void}
+ */
 function drawTaggedHorizontalText(ctx, text, x, y, fontSize, tagsEnabled) {
   const lines = parseGuestText(text, tagsEnabled);
   const lineHeight = fontSize * 1.2;
@@ -304,6 +413,18 @@ function drawTaggedHorizontalText(ctx, text, x, y, fontSize, tagsEnabled) {
   ctx.restore();
 }
 
+/**
+ * 文字列を縦書きで描画する。
+ *
+ * @param {CanvasRenderingContext2D} ctx 描画先のコンテキスト。
+ * @param {string} text 描画する文字列。
+ * @param {number} x 描画開始位置のX座標。
+ * @param {number} y 描画開始位置のY座標。
+ * @param {number} fontSize 基準フォントサイズ。
+ * @param {number} lineHeight 文字送りの間隔。
+ * @param {boolean} [tagged=false] ゲスト情報用タグを解釈するかどうか。
+ * @returns {void}
+ */
 function drawVerticalText(ctx, text, x, y, fontSize, lineHeight, tagged = false) {
   ctx.save();
   ctx.fillStyle = $("textColor").value;
@@ -348,6 +469,11 @@ function drawVerticalText(ctx, text, x, y, fontSize, lineHeight, tagged = false)
   ctx.restore();
 }
 
+/**
+ * 正方形版のアイキャッチ全体を描画する。
+ *
+ * @returns {void}
+ */
 function drawSquare() {
   const canvas = $("squareCanvas");
   const ctx = canvas.getContext("2d");
@@ -387,6 +513,11 @@ function drawSquare() {
   );
 }
 
+/**
+ * 横長版のアイキャッチ全体を描画する。
+ *
+ * @returns {void}
+ */
 function drawWide() {
   const canvas = $("wideCanvas");
   const ctx = canvas.getContext("2d");
@@ -421,11 +552,21 @@ function drawWide() {
   );
 }
 
+/**
+ * 正方形版と横長版の両方を再描画する。
+ *
+ * @returns {void}
+ */
 function renderAll() {
   drawSquare();
   drawWide();
 }
 
+/**
+ * 選択された画像を読み込み、配置を調整して再描画する。
+ *
+ * @returns {Promise<void>}
+ */
 async function handleImageChange() {
   state.image1 = await loadImageFile($("image1").files[0]);
   state.image2 = await loadImageFile($("image2").files[0]);
@@ -433,6 +574,11 @@ async function handleImageChange() {
   renderAll();
 }
 
+/**
+ * 各入力値を初期プリセットへ戻し、Canvasを再描画する。
+ *
+ * @returns {void}
+ */
 function restorePreset() {
   Object.entries(preset).forEach(([id, value]) => {
     const input = $(id);
