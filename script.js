@@ -88,6 +88,10 @@ function applyForegroundAspect(image) {
       Number(preset[ids.height])
     );
 
+    if (ids.y === "wideY") {
+      fitted.y = Math.round(($("wideCanvas").height - fitted.height) / 2);
+    }
+
     $(ids.x).value = fitted.x;
     $(ids.y).value = fitted.y;
     $(ids.width).value = fitted.width;
