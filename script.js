@@ -131,6 +131,13 @@ function drawBackground(ctx, canvas, image) {
 
 function drawForeground(ctx, image, x, y, width, height, frameWidth) {
   ctx.save();
+  ctx.fillStyle = $("frameColor").value;
+  ctx.fillRect(
+    x - frameWidth,
+    y - frameWidth,
+    width + frameWidth * 2,
+    height + frameWidth * 2
+  );
   drawImageCover(ctx, image, x, y, width, height);
   ctx.restore();
 }
