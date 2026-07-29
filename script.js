@@ -15,6 +15,36 @@ const state = {
   boardLandscape: null
 };
 
+const preset = {
+  blur: "30",
+  overlay: "0.22",
+  programTitle: "まちのえんがわキャスト",
+  guestLabel: "今回のゲスト",
+  guestInfo: "",
+  enableGuestTags: true,
+  textColor: "#3d0828",
+  frameColor: "#74c8ad",
+  sqX: "290",
+  sqY: "38",
+  sqW: "1420",
+  sqH: "900",
+  sqTitleSize: "140",
+  sqGuestSize: "90",
+  sqGuestX: "620",
+  sqGuestY: "1930",
+  wideX: "365",
+  wideY: "18",
+  wideW: "720",
+  wideH: "460",
+  separateWideText: false,
+  wideGuestLabel: "今回のゲスト",
+  wideGuestInfo: "",
+  wideTitleSize: "42",
+  wideGuestSize: "40",
+  wideGuestX: "70",
+  wideGuestY: "125"
+};
+
 function numberValue(id) {
   return Number($(id).value);
 }
@@ -352,9 +382,30 @@ async function handleImageChange() {
   renderAll();
 }
 
+function restorePreset() {
+  Object.entries(preset).forEach(([id, value]) => {
+    const input = $(id);
+    if (input.type === "checkbox") {
+      input.checked = value;
+    } else {
+      input.value = value;
+    }
+  });
+
+  // File inputs and decoded images are reset explicitly instead of resetting
+  // the whole form, so future non-preset controls are not affected implicitly.
+  $("image1").value = "";
+  $("image2").value = "";
+  state.image1 = null;
+  state.image2 = null;
+  $("wideTextFields").hidden = !preset.separateWideText;
+  renderAll();
+}
+
 $("image1").addEventListener("change", handleImageChange);
 $("image2").addEventListener("change", handleImageChange);
 $("renderButton").addEventListener("click", renderAll);
+$("restorePresetButton").addEventListener("click", restorePreset);
 
 $("separateWideText").addEventListener("change", () => {
   $("wideTextFields").hidden = !$("separateWideText").checked;
