@@ -523,14 +523,12 @@ function drawVerticalText(ctx, text, x, y, fontSize, lineHeight, tagged = false,
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
 
-  let guestY = y;
   if (organization?.text && organization.size > 0) {
     ctx.font = canvasFont(organization.size);
     const layout = layoutVerticalSegment(ctx, organization.text, organization.size, organization.size + 5);
     const gap = 5;
-    const organizationY = Math.max(12, y - layout.height - gap);
+    const organizationY = y - layout.height - gap;
     drawVerticalSegment(ctx, layout.items, x, organizationY);
-    guestY = organizationY + layout.height + gap;
   }
 
   const columns = tagged
@@ -544,7 +542,7 @@ function drawVerticalText(ctx, text, x, y, fontSize, lineHeight, tagged = false,
   columns.forEach((segments, columnIndex) => {
     let yy = columnIndex > 0 && smallTextStartY !== null
       ? smallTextStartY
-      : guestY;
+      : y;
     for (const segment of segments) {
       if (
         smallTextStartY === null
