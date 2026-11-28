@@ -821,13 +821,54 @@ document.querySelectorAll("[data-full-preview]").forEach((button) => {
   });
 });
 
-document.querySelectorAll("[data-download]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const canvas = $(button.dataset.download);
+async function savePng(canvas, name) {
+  const type = "image/png";
+  const extension = ".png";
+  const filename = name + extension;
+  let fileHandle;
+
+  if (typeof window.showSaveFilePicker === "function") {
+    try {
+      fileHandle = await window.showSaveFilePicker({
+        suggestedName: filename,
+        types: [{ description: "PNG画像", accept: { [type]: [extension] } }],
+        excludeAcceptAllOption: true
+      });
+    } catch (error) {
+      if (error.name === "AbortError") {
+        return;
+      }
+      if (error.name !== "SecurityError") {
+        throw error;
+      }
+    }
+  }
+
+  if (!fileHandle) {
     const link = document.createElement("a");
-    link.download = button.dataset.name;
-    link.href = canvas.toDataURL("image/png");
+    link.download = filename;
+    link.href = canvas.toDataURL(type);
     link.click();
+    return;
+  }
+
+  const image = await new Promise((resolve) => canvas.toBlob(resolve, type));
+  if (image?.type !== type) {
+    throw new Error("PNG画像の生成に失敗しました。");
+  }
+  const writable = await fileHandle.createWritable();
+  await writable.write(image);
+  await writable.close();
+}
+
+document.querySelectorAll("[data-download]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    try {
+      await savePng($(button.dataset.download), button.dataset.name);
+    } catch (error) {
+      console.error(error);
+      window.alert("PNG画像を保存できませんでした。");
+    }
   });
 });
 
