@@ -27,6 +27,7 @@ const preset = {
   overlay: "0.22",
   programTitle: "まちのえんがわキャスト",
   guestLabel: "今回のゲスト",
+  organizationInfo: "",
   guestInfo: "",
   enableGuestTags: true,
   textColor: "#3d0828",
@@ -36,6 +37,7 @@ const preset = {
   sqW: "1420",
   sqH: "900",
   sqTitleSize: "140",
+  sqOrganizationSize: "48",
   sqGuestSize: "90",
   sqGuestX: "620",
   sqGuestY: "1930",
@@ -45,8 +47,10 @@ const preset = {
   wideH: "460",
   separateWideText: false,
   wideGuestLabel: "今回のゲスト",
+  wideOrganizationInfo: "",
   wideGuestInfo: "",
   wideTitleSize: "42",
+  wideOrganizationSize: "24",
   wideGuestSize: "40",
   wideGuestX: "70",
   wideGuestY: "125"
@@ -370,7 +374,7 @@ function parseGuestText(text, tagsEnabled) {
 }
 
 /**
- * タグを解釈したゲスト情報を横書きで中央揃え描画する。
+ * 団体情報と、タグを解釈したゲスト情報を横書きで描画する。
  *
  * @param {CanvasRenderingContext2D} ctx 描画先のコンテキスト。
  * @param {string} text 描画する文字列。
@@ -378,9 +382,10 @@ function parseGuestText(text, tagsEnabled) {
  * @param {number} y 描画基準のY座標。
  * @param {number} fontSize 基準フォントサイズ。
  * @param {boolean} tagsEnabled タグを解釈するかどうか。
+ * @param {{text: string, size: number}} organization 団体情報とフォントサイズ。
  * @returns {void}
  */
-function drawTaggedHorizontalText(ctx, text, x, y, fontSize, tagsEnabled) {
+function drawTaggedHorizontalText(ctx, text, x, y, fontSize, tagsEnabled, organization) {
   const lines = parseGuestText(text, tagsEnabled);
   const lineHeight = fontSize * 1.2;
   const firstY = y - (lines.length - 1) * lineHeight / 2;
@@ -388,9 +393,15 @@ function drawTaggedHorizontalText(ctx, text, x, y, fontSize, tagsEnabled) {
 
   ctx.save();
   ctx.fillStyle = $("textColor").value;
-  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
 
+  if (organization.text && organization.size > 0) {
+    ctx.textAlign = "center";
+    ctx.font = canvasFont(organization.size);
+    ctx.fillText(organization.text, x, firstY - (lineHeight + organization.size) / 2);
+  }
+
+  ctx.textAlign = "left";
   lines.forEach((segments, lineIndex) => {
     const widths = segments.map((segment) => {
       ctx.font = canvasFont(fontSize * segment.scale);
@@ -419,22 +430,68 @@ const verticalGraphemes = typeof Intl.Segmenter === "function"
 const sidewaysCharacter = /^(?:[!-~]|\p{Script=Latin}\p{Mark}*)$/u;
 
 /**
- * 縦書き中の欧文を横組みのまま右へ90度回転し、文字送りを返す。
+ * 縦書きの1断片について、文字の位置と文字送りの合計を求める。
  */
-function drawSidewaysText(ctx, text, x, y) {
+function layoutVerticalSegment(ctx, text, fontSize, advance) {
+  const items = [];
+  let height = 0;
+  const characters = verticalGraphemes
+    ? Array.from(verticalGraphemes.segment(text), ({ segment }) => segment)
+    : Array.from(text);
+
   ctx.save();
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
+  for (let index = 0; index < characters.length;) {
+    const char = characters[index];
+    if (sidewaysCharacter.test(char)) {
+      let end = index + 1;
+      while (end < characters.length && (
+        characters[end] === " " || sidewaysCharacter.test(characters[end])
+      )) {
+        end += 1;
+      }
+      while (characters[end - 1] === " ") {
+        end -= 1;
+      }
 
-  const metrics = ctx.measureText(text);
-  const leading = Math.max(0, metrics.actualBoundingBoxLeft);
-  const center = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
-  ctx.translate(x - center, y + leading);
-  ctx.rotate(Math.PI / 2);
-  ctx.fillText(text, 0, 0);
+      const run = characters.slice(index, end).join("");
+      const metrics = ctx.measureText(run);
+      const leading = Math.max(0, metrics.actualBoundingBoxLeft);
+      const center = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+      items.push({ text: run, y: height + leading, center });
+      height += leading + Math.max(metrics.width, metrics.actualBoundingBoxRight) + advance - fontSize;
+      index = end;
+      continue;
+    }
+
+    if (char === " " || char === "　") {
+      height += advance * 0.6;
+    } else {
+      items.push({ text: char, y: height });
+      height += advance;
+    }
+    index += 1;
+  }
   ctx.restore();
 
-  return leading + Math.max(metrics.width, metrics.actualBoundingBoxRight);
+  return { items, height };
+}
+
+function drawVerticalSegment(ctx, items, x, y) {
+  for (const item of items) {
+    if (item.center === undefined) {
+      ctx.fillText(item.text, x, y + item.y);
+    } else {
+      ctx.save();
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.translate(x - item.center, y + item.y);
+      ctx.rotate(Math.PI / 2);
+      ctx.fillText(item.text, 0, 0);
+      ctx.restore();
+    }
+  }
 }
 
 /**
@@ -447,13 +504,24 @@ function drawSidewaysText(ctx, text, x, y) {
  * @param {number} fontSize 基準フォントサイズ。
  * @param {number} lineHeight 文字送りの間隔。
  * @param {boolean} [tagged=false] ゲスト情報用タグを解釈するかどうか。
+ * @param {{text: string, size: number}} [organization] 団体情報とフォントサイズ。
  * @returns {void}
  */
-function drawVerticalText(ctx, text, x, y, fontSize, lineHeight, tagged = false) {
+function drawVerticalText(ctx, text, x, y, fontSize, lineHeight, tagged = false, organization) {
   ctx.save();
   ctx.fillStyle = $("textColor").value;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
+
+  let guestY = y;
+  if (organization?.text && organization.size > 0) {
+    ctx.font = canvasFont(organization.size);
+    const layout = layoutVerticalSegment(ctx, organization.text, organization.size, organization.size + 5);
+    const gap = 5;
+    const organizationY = Math.max(12, y - layout.height - gap);
+    drawVerticalSegment(ctx, layout.items, x, organizationY);
+    guestY = organizationY + layout.height + gap;
+  }
 
   const columns = tagged
     ? parseGuestText(text, $("enableGuestTags").checked)
@@ -466,7 +534,7 @@ function drawVerticalText(ctx, text, x, y, fontSize, lineHeight, tagged = false)
   columns.forEach((segments, columnIndex) => {
     let yy = columnIndex > 0 && smallTextStartY !== null
       ? smallTextStartY
-      : y;
+      : guestY;
     for (const segment of segments) {
       if (
         smallTextStartY === null
@@ -481,36 +549,9 @@ function drawVerticalText(ctx, text, x, y, fontSize, lineHeight, tagged = false)
       const advance = lineHeight * segment.scale;
       const columnX = x - columnIndex * fontSize;
       ctx.font = canvasFont(segmentSize);
-      const characters = verticalGraphemes
-        ? Array.from(verticalGraphemes.segment(segment.text), ({ segment }) => segment)
-        : Array.from(segment.text);
-      for (let index = 0; index < characters.length;) {
-        const char = characters[index];
-        if (sidewaysCharacter.test(char)) {
-          let end = index + 1;
-          while (end < characters.length && (
-            characters[end] === " " || sidewaysCharacter.test(characters[end])
-          )) {
-            end += 1;
-          }
-          while (characters[end - 1] === " ") {
-            end -= 1;
-          }
-
-          const run = characters.slice(index, end).join("");
-          yy += drawSidewaysText(ctx, run, columnX, yy) + advance - segmentSize;
-          index = end;
-          continue;
-        }
-
-        if (char === " " || char === "　") {
-          yy += advance * 0.6;
-        } else {
-          ctx.fillText(char, columnX, yy);
-          yy += advance;
-        }
-        index += 1;
-      }
+      const layout = layoutVerticalSegment(ctx, segment.text, segmentSize, advance);
+      drawVerticalSegment(ctx, layout.items, columnX, yy);
+      yy += layout.height;
     }
   });
 
@@ -557,7 +598,8 @@ function drawSquare() {
     numberValue("sqGuestX"),
     numberValue("sqGuestY"),
     numberValue("sqGuestSize"),
-    $("enableGuestTags").checked
+    $("enableGuestTags").checked,
+    { text: $("organizationInfo").value.trim(), size: numberValue("sqOrganizationSize") }
   );
 }
 
@@ -585,8 +627,10 @@ function drawWide() {
   const separate = $("separateWideText").checked;
   const label = separate ? $("wideGuestLabel").value : $("guestLabel").value;
   const guest = separate ? $("wideGuestInfo").value : $("guestInfo").value;
+  const organization = $(separate ? "wideOrganizationInfo" : "organizationInfo").value.trim();
 
   const titleSize = numberValue("wideTitleSize");
+  const guestSize = numberValue("wideGuestSize");
   drawVerticalText(ctx, $("programTitle").value, 160, 50, titleSize, titleSize + 5);
   drawVerticalText(ctx, label, 105, 95, 20, 25);
   drawVerticalText(
@@ -594,9 +638,10 @@ function drawWide() {
     guest,
     numberValue("wideGuestX"),
     numberValue("wideGuestY"),
-    numberValue("wideGuestSize"),
-    numberValue("wideGuestSize") + 10,
-    true
+    guestSize,
+    guestSize + 10,
+    true,
+    { text: organization, size: numberValue("wideOrganizationSize") }
   );
 }
 
@@ -668,15 +713,18 @@ document.querySelectorAll("[data-download]").forEach((button) => {
   });
 });
 
-Promise.all([
-  loadImage("template/board_portrait.png"),
-  loadImage("template/board_landscape.png"),
-  document.fonts.load(canvasFont(125))
-]).then(([boardPortrait, boardLandscape]) => {
-  state.boardPortrait = boardPortrait;
-  state.boardLandscape = boardLandscape;
-  renderAll();
-}).catch((error) => {
-  console.error("看板画像を読み込めませんでした。", error);
-  renderAll();
+document.addEventListener("DOMContentLoaded", () => {
+  $("wideTextFields").hidden = !$("separateWideText").checked;
+  Promise.all([
+    loadImage("template/board_portrait.png"),
+    loadImage("template/board_landscape.png"),
+    document.fonts.load(canvasFont(125))
+  ]).then(([boardPortrait, boardLandscape]) => {
+    state.boardPortrait = boardPortrait;
+    state.boardLandscape = boardLandscape;
+    renderAll();
+  }).catch((error) => {
+    console.error("看板画像を読み込めませんでした。", error);
+    renderAll();
+  });
 });

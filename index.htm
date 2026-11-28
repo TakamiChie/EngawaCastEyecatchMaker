@@ -44,6 +44,9 @@
         <label for="guestLabel">ラベル</label>
         <input id="guestLabel" value="今回のゲスト" class="savecontrol">
 
+        <label for="organizationInfo">団体情報</label>
+        <input id="organizationInfo" class="savecontrol">
+
         <label for="guestInfo">ゲスト情報</label>
         <input id="guestInfo" class="savecontrol">
 
@@ -82,11 +85,13 @@
             <input id="sqTitleSize" type="number" value="140" class="savecontrol">
           </div>
           <div>
-            <label for="sqGuestSize">ゲストサイズ</label>
-            <input id="sqGuestSize" type="number" value="90" class="savecontrol">
+            <label for="sqOrganizationSize">団体情報サイズ</label>
+            <input id="sqOrganizationSize" type="number" min="1" value="48" class="savecontrol">
           </div>
         </div>
 
+        <label for="sqGuestSize">ゲストサイズ</label>
+        <input id="sqGuestSize" type="number" value="90" class="savecontrol">
         <div class="row">
           <div>
             <label for="sqGuestX">ゲスト名X</label>
@@ -110,12 +115,15 @@
 
         <label class="inline">
           <input id="separateWideText" type="checkbox" class="savecontrol">
-          横長用のゲスト情報を個別指定する
+          横長用のゲスト・団体情報を個別指定する
         </label>
 
         <div id="wideTextFields" hidden>
           <label for="wideGuestLabel">横長用ラベル</label>
           <input id="wideGuestLabel" value="今回のゲスト" class="savecontrol">
+
+          <label for="wideOrganizationInfo">横長用団体情報</label>
+          <input id="wideOrganizationInfo" class="savecontrol">
 
           <label for="wideGuestInfo">横長用ゲスト情報</label>
           <input id="wideGuestInfo" class="savecontrol" value="">
@@ -127,11 +135,13 @@
             <input id="wideTitleSize" type="number" value="42" class="savecontrol">
           </div>
           <div>
-            <label for="wideGuestSize">ゲストサイズ</label>
-            <input id="wideGuestSize" type="number" value="40" class="savecontrol">
+            <label for="wideOrganizationSize">団体情報サイズ</label>
+            <input id="wideOrganizationSize" type="number" min="1" value="24" class="savecontrol">
           </div>
         </div>
 
+        <label for="wideGuestSize">ゲストサイズ</label>
+        <input id="wideGuestSize" type="number" value="40" class="savecontrol">
         <div class="row">
           <div>
             <label for="wideGuestX">ゲスト名X</label>
@@ -179,9 +189,9 @@
     </section>
   </main>
 
-  <script src="script.js" type="module">
-  </script>
   <script src="savecontrol.js" type="module">
+  </script>
+  <script src="script.js" type="module">
   </script>
 </body>
 
