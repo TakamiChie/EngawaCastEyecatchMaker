@@ -1,3 +1,9 @@
+export function saveControlValue(control) {
+  const value = String(control.type === "checkbox" ? control.checked : control.value);
+  localStorage.setItem(`save_${control.id}`, value);
+  return value;
+}
+
 (() => {
   // ページ読み込み時に値を復元し、変更があれば保存
   document.addEventListener('DOMContentLoaded', () => {
@@ -37,9 +43,7 @@
 
       // 値が変化したら保存
       const save = () => {
-        const value = ctrl.type === 'checkbox' ? ctrl.checked : ctrl.value;
-        stored = value.toString();
-        localStorage.setItem(key, stored);
+        stored = saveControlValue(ctrl);
       };
       ctrl.addEventListener('change', save);
       ctrl.addEventListener('input', save);

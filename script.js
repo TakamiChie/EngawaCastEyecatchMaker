@@ -1,3 +1,5 @@
+import { saveControlValue } from "./savecontrol.js";
+
 const $ = (id) => document.getElementById(id);
 const usefont = "07鉄瓶ゴシック";
 
@@ -695,10 +697,104 @@ function restorePreset() {
   renderAll();
 }
 
+function exportSettings() {
+  const settings = Object.fromEntries(
+    Array.from(document.querySelectorAll(".savecontrol"), (input) => [
+      input.id,
+      input.type === "checkbox" ? input.checked : input.value
+    ])
+  );
+  const blob = new Blob([JSON.stringify(settings, null, 2) + "\n"], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "EngawaCastEyecatchMaker-settings.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function parseSettings(json) {
+  const settings = JSON.parse(json);
+  if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+    throw new Error("設定の形式が正しくありません。");
+  }
+
+  const changes = [];
+  for (const input of document.querySelectorAll(".savecontrol")) {
+    if (!Object.hasOwn(settings, input.id)) {
+      continue;
+    }
+
+    let value = settings[input.id];
+    if (input.type === "checkbox") {
+      if (typeof value !== "boolean") {
+        throw new Error(`設定値が正しくありません（${input.labels[0].textContent.trim()}）。`);
+      }
+    } else {
+      const candidate = input.cloneNode();
+      if (input.type === "number" && typeof value === "number" && Number.isFinite(value)) {
+        value = String(value);
+      }
+      candidate.value = typeof value === "string" ? value : "";
+      if (typeof value !== "string" || candidate.value !== value) {
+        throw new Error(`設定値が正しくありません（${input.labels[0].textContent.trim()}）。`);
+      }
+    }
+    changes.push({ input, value });
+  }
+
+  if (changes.length === 0) {
+    throw new Error("読み込める設定が見つかりませんでした。");
+  }
+  return changes;
+}
+
+async function importSettings() {
+  const fileInput = $("settingsFile");
+  const file = fileInput.files[0];
+  if (!file) {
+    return;
+  }
+
+  const button = $("importSettingsButton");
+  const status = $("settingsStatus");
+  button.disabled = true;
+  status.textContent = "";
+  try {
+    const changes = parseSettings(await file.text());
+    for (const { input, value } of changes) {
+      if (input.type === "checkbox") {
+        input.checked = value;
+      } else {
+        input.value = value;
+      }
+    }
+
+    $("wideTextFields").hidden = !$("separateWideText").checked;
+    renderAll();
+    try {
+      changes.forEach(({ input }) => saveControlValue(input));
+      status.textContent = "設定を読み込みました。";
+    } catch (error) {
+      status.textContent = "設定を反映しましたが、ブラウザーへの保存に失敗しました。";
+    }
+  } catch (error) {
+    status.textContent = error instanceof SyntaxError
+      ? "JSONの形式が正しくありません。"
+      : `設定を読み込めませんでした。${error.message}`;
+  } finally {
+    fileInput.value = "";
+    button.disabled = false;
+  }
+}
+
 $("image1").addEventListener("change", handleImageChange);
 $("image2").addEventListener("change", handleImageChange);
 $("renderButton").addEventListener("click", renderAll);
 $("restorePresetButton").addEventListener("click", restorePreset);
+$("exportSettingsButton").addEventListener("click", exportSettings);
+$("importSettingsButton").addEventListener("click", () => $("settingsFile").click());
+$("settingsFile").addEventListener("change", importSettings);
 
 $("separateWideText").addEventListener("change", () => {
   $("wideTextFields").hidden = !$("separateWideText").checked;
@@ -709,6 +805,20 @@ document.querySelectorAll("input").forEach((input) => {
   if (input.type !== "file") {
     input.addEventListener("input", renderAll);
   }
+});
+
+document.querySelectorAll("[data-full-preview]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const source = button.querySelector("canvas");
+    const preview = $("fullPreviewCanvas");
+    preview.width = source.width;
+    preview.height = source.height;
+    preview.getContext("2d").drawImage(source, 0, 0);
+
+    $("fullPreviewTitle").textContent = `実寸プレビュー（${source.width} × ${source.height}）`;
+    $("fullPreview").showModal();
+    preview.parentElement.scrollTo(0, 0);
+  });
 });
 
 document.querySelectorAll("[data-download]").forEach((button) => {

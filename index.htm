@@ -154,6 +154,17 @@
         </div>
       </fieldset>
 
+      <fieldset>
+        <legend>設定ファイル</legend>
+        <p class="field-help">写真の位置も復元するには、画像を選んでからJSONを読み込んでください。</p>
+        <div class="control-actions">
+          <button id="exportSettingsButton" type="button" class="secondary">JSONを書き出す</button>
+          <button id="importSettingsButton" type="button" class="secondary">JSONを読み込む</button>
+        </div>
+        <input id="settingsFile" type="file" accept=".json,application/json" hidden>
+        <p id="settingsStatus" role="status"></p>
+      </fieldset>
+
       <div class="control-actions">
         <button id="renderButton" type="button">再描画</button>
         <button id="restorePresetButton" class="secondary" type="button">プリセット設定に戻す</button>
@@ -169,9 +180,9 @@
     <section class="preview-grid">
       <article class="panel preview-card">
         <h2>正方形プレビュー</h2>
-        <div class="canvas-wrap">
+        <button type="button" class="canvas-wrap" data-full-preview aria-label="正方形プレビューを実寸で開く" title="実寸で開く">
           <canvas id="squareCanvas" width="2048" height="2048"></canvas>
-        </div>
+        </button>
         <div class="actions">
           <button data-download="squareCanvas" data-name="まちのえんがわキャスト_正方形.png">PNG保存</button>
         </div>
@@ -179,15 +190,27 @@
 
       <article class="panel preview-card">
         <h2>横長プレビュー</h2>
-        <div class="canvas-wrap">
+        <button type="button" class="canvas-wrap" data-full-preview aria-label="横長プレビューを実寸で開く" title="実寸で開く">
           <canvas id="wideCanvas" width="1200" height="630"></canvas>
-        </div>
+        </button>
         <div class="actions">
           <button data-download="wideCanvas" data-name="まちのえんがわキャスト_横長.png">PNG保存</button>
         </div>
       </article>
     </section>
   </main>
+
+  <dialog id="fullPreview" class="full-preview" aria-labelledby="fullPreviewTitle">
+    <div class="full-preview-header">
+      <h2 id="fullPreviewTitle">実寸プレビュー</h2>
+      <form method="dialog">
+        <button type="submit" class="secondary" autofocus>閉じる</button>
+      </form>
+    </div>
+    <div class="full-preview-scroll" role="region" aria-label="実寸画像のスクロール領域" tabindex="0">
+      <canvas id="fullPreviewCanvas" aria-label="実寸画像"></canvas>
+    </div>
+  </dialog>
 
   <script src="savecontrol.js" type="module">
   </script>
