@@ -5,6 +5,10 @@
 
     body {
       margin: 0;
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
       background: #20242a;
       color: #f5f5f5;
     }
@@ -29,6 +33,7 @@
     main {
       display: grid;
       grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+      grid-template-areas: "controls previews";
       gap: 18px;
       padding: 18px;
     }
@@ -41,7 +46,8 @@
     }
 
     .controls {
-      max-height: calc(100vh - 110px);
+      grid-area: controls;
+      min-height: 0;
       overflow: auto;
     }
 
@@ -133,9 +139,15 @@
     }
 
     .preview-grid {
+      grid-area: previews;
       display: grid;
-      grid-template-columns: minmax(260px, 1fr);
-      gap: 18px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
+      gap: 12px;
+    }
+
+    .preview-card {
+      min-width: 0;
     }
 
     .preview-card h2 {
@@ -144,18 +156,19 @@
     }
 
     .canvas-wrap {
+      box-sizing: border-box;
+      height: min(320px, 40vh);
+      height: min(320px, 40dvh);
       background: #131619;
       padding: 10px;
       border-radius: 10px;
-      overflow: auto;
     }
 
     canvas {
       display: block;
-      max-width: 100%;
-      height: auto;
-      margin: 0 auto;
-      background: #ddd;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
     }
 
     .actions {
@@ -175,12 +188,35 @@
       line-height: 1.6;
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 760px) {
       main {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-areas: "previews" "controls";
+        gap: 10px;
+        padding: 10px;
       }
 
-      .controls {
-        max-height: none;
+      .preview-grid {
+        gap: 8px;
+      }
+
+      .preview-card {
+        padding: 8px;
+      }
+
+      .preview-card h2 {
+        font-size: 14px;
+        margin-bottom: 6px;
+      }
+
+      .canvas-wrap {
+        height: min(140px, 24vh);
+        height: min(140px, 24dvh);
+        padding: 4px;
+      }
+
+      .actions {
+        margin-top: 6px;
       }
     }
