@@ -413,6 +413,30 @@ function drawTaggedHorizontalText(ctx, text, x, y, fontSize, tagsEnabled) {
   ctx.restore();
 }
 
+const verticalGraphemes = typeof Intl.Segmenter === "function"
+  ? new Intl.Segmenter("ja", { granularity: "grapheme" })
+  : null;
+const sidewaysCharacter = /^(?:[!-~]|\p{Script=Latin}\p{Mark}*)$/u;
+
+/**
+ * 縦書き中の欧文を横組みのまま右へ90度回転し、文字送りを返す。
+ */
+function drawSidewaysText(ctx, text, x, y) {
+  ctx.save();
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+
+  const metrics = ctx.measureText(text);
+  const leading = Math.max(0, metrics.actualBoundingBoxLeft);
+  const center = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+  ctx.translate(x - center, y + leading);
+  ctx.rotate(Math.PI / 2);
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+
+  return leading + Math.max(metrics.width, metrics.actualBoundingBoxRight);
+}
+
 /**
  * 文字列を縦書きで描画する。
  *
@@ -454,14 +478,38 @@ function drawVerticalText(ctx, text, x, y, fontSize, lineHeight, tagged = false)
         }
       }
       const segmentSize = fontSize * segment.scale;
+      const advance = lineHeight * segment.scale;
+      const columnX = x - columnIndex * fontSize;
       ctx.font = canvasFont(segmentSize);
-      for (const char of segment.text) {
-        if (char === " " || char === "　") {
-          yy += lineHeight * segment.scale * 0.6;
-        } else {
-          ctx.fillText(char, x - columnIndex * fontSize, yy);
-          yy += lineHeight * segment.scale;
+      const characters = verticalGraphemes
+        ? Array.from(verticalGraphemes.segment(segment.text), ({ segment }) => segment)
+        : Array.from(segment.text);
+      for (let index = 0; index < characters.length;) {
+        const char = characters[index];
+        if (sidewaysCharacter.test(char)) {
+          let end = index + 1;
+          while (end < characters.length && (
+            characters[end] === " " || sidewaysCharacter.test(characters[end])
+          )) {
+            end += 1;
+          }
+          while (characters[end - 1] === " ") {
+            end -= 1;
+          }
+
+          const run = characters.slice(index, end).join("");
+          yy += drawSidewaysText(ctx, run, columnX, yy) + advance - segmentSize;
+          index = end;
+          continue;
         }
+
+        if (char === " " || char === "　") {
+          yy += advance * 0.6;
+        } else {
+          ctx.fillText(char, columnX, yy);
+          yy += advance;
+        }
+        index += 1;
       }
     }
   });
