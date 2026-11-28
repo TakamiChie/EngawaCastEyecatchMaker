@@ -444,6 +444,16 @@ function layoutVerticalSegment(ctx, text, fontSize, advance) {
   ctx.textBaseline = "alphabetic";
   for (let index = 0; index < characters.length;) {
     const char = characters[index];
+    if (char === "ー" || char === "ｰ") {
+      const metrics = ctx.measureText(char);
+      const center = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+      const inkCenter = (metrics.actualBoundingBoxRight - metrics.actualBoundingBoxLeft) / 2;
+      items.push({ text: char, y: height + advance / 2 - inkCenter, center });
+      height += advance;
+      index += 1;
+      continue;
+    }
+
     if (sidewaysCharacter.test(char)) {
       let end = index + 1;
       while (end < characters.length && (
