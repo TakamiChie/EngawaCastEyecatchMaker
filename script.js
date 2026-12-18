@@ -315,13 +315,13 @@ function drawForeground(ctx, image, x, y, width, height, frameWidth) {
 }
 
 /**
- * ゲスト情報を改行タグ（/）と縮小タグ（[]）に基づいて分割する。
+ * 文字列を改行タグ（/）と縮小タグ（[]）に基づいて分割する。
  *
  * @param {string} text 解析する文字列。
  * @param {boolean} tagsEnabled タグを解釈するかどうか。
  * @returns {Array<Array<{text: string, scale: number}>>} 行ごとのテキスト断片。
  */
-function parseGuestText(text, tagsEnabled) {
+function parseTaggedText(text, tagsEnabled) {
   if (!tagsEnabled) {
     return [[{ text, scale: 1 }]];
   }
@@ -388,21 +388,28 @@ function parseGuestText(text, tagsEnabled) {
  * @returns {void}
  */
 function drawTaggedHorizontalText(ctx, text, x, y, fontSize, tagsEnabled, organization) {
-  const lines = parseGuestText(text, tagsEnabled);
+  const lines = parseTaggedText(text, tagsEnabled);
   const lineHeight = fontSize * 1.2;
   const firstY = y - (lines.length - 1) * lineHeight / 2;
-  let smallTextStartX = null;
 
   ctx.save();
   ctx.fillStyle = $("textColor").value;
   ctx.textBaseline = "middle";
 
   if (organization.text && organization.size > 0) {
-    ctx.textAlign = "center";
-    ctx.font = canvasFont(organization.size);
-    ctx.fillText(organization.text, x, firstY - (lineHeight + organization.size) / 2);
+    const organizationLines = parseTaggedText(organization.text, tagsEnabled);
+    const organizationLineHeight = organization.size * 1.2;
+    const organizationY = firstY - (lineHeight + organization.size) / 2
+      - (organizationLines.length - 1) * organizationLineHeight;
+    drawHorizontalLines(ctx, organizationLines, x, organizationY, organization.size, organizationLineHeight);
   }
 
+  drawHorizontalLines(ctx, lines, x, firstY, fontSize, lineHeight);
+  ctx.restore();
+}
+
+function drawHorizontalLines(ctx, lines, x, firstY, fontSize, lineHeight) {
+  let smallTextStartX = null;
   ctx.textAlign = "left";
   lines.forEach((segments, lineIndex) => {
     const widths = segments.map((segment) => {
@@ -422,8 +429,6 @@ function drawTaggedHorizontalText(ctx, text, x, y, fontSize, tagsEnabled, organi
       xx += widths[segmentIndex];
     });
   });
-
-  ctx.restore();
 }
 
 const verticalGraphemes = typeof Intl.Segmenter === "function"
@@ -515,7 +520,7 @@ function drawVerticalSegment(ctx, items, x, y) {
  * @param {number} y 描画開始位置のY座標。
  * @param {number} fontSize 基準フォントサイズ。
  * @param {number} lineHeight 文字送りの間隔。
- * @param {boolean} [tagged=false] ゲスト情報用タグを解釈するかどうか。
+ * @param {boolean} [tagged=false] 簡易タグを解釈するかどうか。
  * @param {{text: string, size: number}} [organization] 団体情報とフォントサイズ。
  * @returns {void}
  */
@@ -525,47 +530,51 @@ function drawVerticalText(ctx, text, x, y, fontSize, lineHeight, tagged = false,
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
 
+  const tagsEnabled = tagged && $("enableGuestTags").checked;
   if (organization?.text && organization.size > 0) {
-    ctx.font = canvasFont(organization.size);
-    const layout = layoutVerticalSegment(ctx, organization.text, organization.size, organization.size + 5);
+    const columns = parseTaggedText(organization.text, tagsEnabled);
+    const layout = layoutVerticalColumns(ctx, columns, organization.size, organization.size + 5);
     const gap = 5;
-    const organizationY = y - layout.height - gap;
-    drawVerticalSegment(ctx, layout.items, x, organizationY);
+    drawVerticalColumns(ctx, layout, x, y - layout.height - gap);
   }
 
-  const columns = tagged
-    ? parseGuestText(text, $("enableGuestTags").checked)
-    : [[{ text, scale: 1 }]];
-  const smallTextSegment = columns
-    .flat()
-    .find((segment) => segment.scale === 0.5);
+  const columns = parseTaggedText(text, tagsEnabled);
+  drawVerticalColumns(ctx, layoutVerticalColumns(ctx, columns, fontSize, lineHeight), x, y);
+  ctx.restore();
+}
+
+function layoutVerticalColumns(ctx, columns, fontSize, lineHeight) {
+  const segmentsToDraw = [];
+  let height = 0;
   let smallTextStartY = null;
 
   columns.forEach((segments, columnIndex) => {
     let yy = columnIndex > 0 && smallTextStartY !== null
       ? smallTextStartY
-      : y;
+      : 0;
     for (const segment of segments) {
-      if (
-        smallTextStartY === null
-        && segment === smallTextSegment
-      ) {
+      if (smallTextStartY === null && segment.scale === 0.5) {
         smallTextStartY = yy;
-        if (columnIndex > 0) {
-          yy = smallTextStartY;
-        }
       }
       const segmentSize = fontSize * segment.scale;
       const advance = lineHeight * segment.scale;
-      const columnX = x - columnIndex * fontSize;
-      ctx.font = canvasFont(segmentSize);
+      const font = canvasFont(segmentSize);
+      ctx.font = font;
       const layout = layoutVerticalSegment(ctx, segment.text, segmentSize, advance);
-      drawVerticalSegment(ctx, layout.items, columnX, yy);
+      segmentsToDraw.push({ items: layout.items, font, x: -columnIndex * fontSize, y: yy });
       yy += layout.height;
     }
+    height = Math.max(height, yy);
   });
 
-  ctx.restore();
+  return { segments: segmentsToDraw, height };
+}
+
+function drawVerticalColumns(ctx, layout, x, y) {
+  for (const segment of layout.segments) {
+    ctx.font = segment.font;
+    drawVerticalSegment(ctx, segment.items, x + segment.x, y + segment.y);
+  }
 }
 
 /**
